@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Telephone Directory</string>
+    <string name="import_label">Add to directory</string>
+</resources>

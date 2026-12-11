@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.core.app.ApplicationProvider
 import com.telephonedirectory.app.data.Contact
 import com.telephonedirectory.app.data.PhotoStore
+import com.telephonedirectory.app.data.Release
 import com.telephonedirectory.app.domain.ContactForm
 import com.telephonedirectory.app.domain.Field
 import com.telephonedirectory.app.domain.ImportedContact
@@ -42,6 +43,7 @@ import com.telephonedirectory.app.ui.importer.ImportStage
 import com.telephonedirectory.app.ui.settings.AppInfo
 import com.telephonedirectory.app.ui.settings.ExportResult
 import com.telephonedirectory.app.ui.settings.SettingsContent
+import com.telephonedirectory.app.ui.settings.UpdateState
 import com.telephonedirectory.app.ui.theme.DirectoryTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
@@ -246,10 +248,22 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w400dp-h1000dp-xhdpi")
     fun settings() = snap("16_settings") {
         val result = ExportResult("Saved 12 contacts to Telephone Directory 2026-12-11.vcf.")
-        SettingsContent(appInfo, people.size, exporting = null, result = result, {}, {}, {})
+        SettingsContent(appInfo, people.size, exporting = null, result = result, {}, {}, {}, update = UpdateState.UpToDate)
     }
 
     @Test fun settingsEmptyWhileStarting() = snap("17_settings_empty") {
-        SettingsContent(appInfo.copy(updated = appInfo.installed), 0, exporting = null, result = null, {}, {}, {})
+        SettingsContent(appInfo.copy(updated = appInfo.installed), 0, exporting = null, result = null, {}, {}, {}, update = UpdateState.Checking)
+    }
+
+    @Test fun settingsUpdateAvailable() = snap("20_settings_update") {
+        val notes = "- Tap the round photo in the form to pick a picture.\n- Empty fields no longer show example text.\n" +
+            "- Settings → App updates finds and installs new versions."
+        val release = Release("1.5", "https://example.invalid/telephone-directory-1.5.apk", 1_700_000, notes)
+        SettingsContent(appInfo, people.size, exporting = null, result = null, {}, {}, {}, update = UpdateState.Available(release))
+    }
+
+    @Test fun settingsUpdateFailed() = snap("21_settings_update_failed") {
+        val failed = UpdateState.Failed("Could not reach GitHub to look for updates. Check the internet connection, then tap to try again.")
+        SettingsContent(appInfo, people.size, exporting = null, result = null, {}, {}, {}, update = failed)
     }
 }

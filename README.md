@@ -1,9 +1,9 @@
 # Telephone & Address Directory
 
 An offline contact book for Android, styled after a pastel paper "Telephone & Address Directory".
-Your contacts stay on your phone: no account, no internet access, no permissions.
+Your contacts stay on your phone: no account, and nothing is sent anywhere.
 
-**Version 1.2** · Android 8.0 or later
+**Version 1.4** · Android 8.0 or later · [Download the APK](https://github.com/umang988/telephone-directory/releases/latest)
 
 | Home | Contact | Add / Edit |
 |:---:|:---:|:---:|
@@ -62,14 +62,22 @@ In the spreadsheet, cells that start like a formula (`=`, `+`, `-`, `@`) get a l
 shows them as text.
 
 ### Settings
-The gear at the top of Home opens Import, both exports, and About: version and build, install or update date,
-and how many contacts are saved.
+The gear at the top of Home opens Import, both exports, App updates, and About: version and build, install or
+update date, and how many contacts are saved.
+
+### Updates
+Settings → App updates looks for the newest [release](https://github.com/umang988/telephone-directory/releases)
+on GitHub each time Settings opens. When there is a newer version it shows **Update now** and what's new. A tap
+downloads the APK and opens Android's installer, which asks before updating. The first time, Android asks to
+allow installs from this app. Contacts and photos are kept.
 
 ## Privacy
 
 Contacts live only on the phone, in a Room database with photos in the app's `files/photos` folder.
-The app requests no permissions and has no internet access. Calls, messages, e-mail and maps are handed to the
-apps you already use.
+Nothing about your contacts leaves the phone. The app goes online only for App updates: it reads the latest
+release on GitHub and downloads its APK. That needs the internet permission, and installing the update needs
+Android's "Install unknown apps" permission for this app, which Android asks for the first time.
+Calls, messages, e-mail and maps are handed to the apps you already use.
 
 ## Building
 
@@ -82,7 +90,8 @@ export JAVA_HOME=/path/to/jdk-21
 ```
 
 The release APK is signed with the debug key so it can be sideloaded straight away. Swap in a real signing
-config before publishing it to a store.
+config before publishing it to a store. Android only updates an app with an APK signed by the same key, so
+releases must be built on the computer whose debug key signed the copies already installed.
 
 The screenshots above come from `ScreenshotTest`, which draws each screen with Robolectric, so no device or
 emulator is needed. `docs/screenshots` holds copies cut to phone height.
@@ -92,6 +101,19 @@ emulator is needed. `docs/screenshots` holds copies cut to phone height.
 Every release raises `versionCode` and `versionName` in [`app/build.gradle.kts`](app/build.gradle.kts) and is
 tagged `v<versionName>` (for example `v1.2`). A new feature raises the minor number (1.2 → 1.3), and a release
 with only fixes raises the patch number (1.3 → 1.3.1). The installed version is shown in Settings → About.
+
+To publish a version so that phones can update to it from Settings:
+
+```sh
+./gradlew assembleRelease
+git commit -am "Telephone & Address Directory 1.4 (build 5)"   # the message body becomes the release notes
+git tag -a v1.4 -m "Telephone & Address Directory 1.4 (build 5)"
+git push --follow-tags
+powershell -ExecutionPolicy Bypass -File scripts/publish-release.ps1
+```
+
+[`scripts/publish-release.ps1`](scripts/publish-release.ps1) creates the GitHub release for the tag and attaches
+the APK as `telephone-directory-<version>.apk`. The app compares the tag with its own `versionName`.
 
 ## Built with
 

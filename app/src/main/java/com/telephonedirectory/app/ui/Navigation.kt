@@ -27,6 +27,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.telephonedirectory.app.data.Contact
 import com.telephonedirectory.app.data.ContactDao
+import com.telephonedirectory.app.data.GitHubReleases
+import com.telephonedirectory.app.data.installIntent
 import com.telephonedirectory.app.data.PhotoStore
 import com.telephonedirectory.app.ui.detail.ContactActions
 import com.telephonedirectory.app.ui.detail.DeleteDialog
@@ -45,6 +47,7 @@ import com.telephonedirectory.app.ui.settings.AppInfo
 import com.telephonedirectory.app.ui.settings.ExportFormat
 import com.telephonedirectory.app.ui.settings.SettingsContent
 import com.telephonedirectory.app.ui.settings.SettingsViewModel
+import com.telephonedirectory.app.ui.settings.UpdateViewModel
 
 private const val HOME = "home"
 private const val CONTACT = "contact/{id}"
@@ -92,6 +95,21 @@ fun DirectoryNavHost(
             val vm = viewModel { SettingsViewModel(dao, photos, context.applicationContext.contentResolver) }
             val total by vm.total.collectAsStateWithLifecycle()
             val app = remember(context) { AppInfo.of(context) }
+            val updates = viewModel {
+                val releases = GitHubReleases(context.applicationContext.cacheDir, userAgent = "TelephoneDirectory/${app.versionName}")
+                UpdateViewModel(releases, app.versionName)
+            }
+            // A downloaded update goes straight to Android's installer, which asks before replacing the app.
+            val apk = updates.install
+            LaunchedEffect(apk) {
+                if (apk == null) return@LaunchedEffect
+                try {
+                    context.startActivity(installIntent(context, apk))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(context, "No app on this phone can install updates", Toast.LENGTH_SHORT).show()
+                }
+                updates.installerOpened()
+            }
             // The system "save as" picker: the user chooses where the file goes; no storage permission needed.
             val saveVCard = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExportFormat.VCARD.mimeType)) { uri ->
                 if (uri != null) vm.export(uri, ExportFormat.VCARD)
@@ -114,6 +132,8 @@ fun DirectoryNavHost(
                     }
                 },
                 onBack = { nav.popBackStack() },
+                update = updates.state,
+                onUpdate = updates::onTap,
             )
         }
 

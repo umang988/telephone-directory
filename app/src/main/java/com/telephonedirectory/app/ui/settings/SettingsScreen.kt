@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Upload
@@ -33,9 +34,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.telephonedirectory.app.data.Release
 import com.telephonedirectory.app.ui.components.IconBadge
 import com.telephonedirectory.app.ui.components.LinedEntry
 import com.telephonedirectory.app.ui.components.PageTitle
@@ -47,6 +51,8 @@ import com.telephonedirectory.app.ui.theme.Paper
 import com.telephonedirectory.app.ui.theme.Tint
 import java.text.DateFormat
 import java.util.Date
+import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsContent(
@@ -58,6 +64,9 @@ fun SettingsContent(
     onExport: (ExportFormat) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Null leaves the App updates section out. */
+    update: UpdateState? = null,
+    onUpdate: () -> Unit = {},
 ) {
     PaperPage(modifier) {
         Column(
@@ -117,6 +126,14 @@ fun SettingsContent(
                 Spacer(Modifier.height(10.dp))
             }
 
+            if (update != null) {
+                Sheet(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
+                    SectionLabel("App updates")
+                    UpdateRow(update, current = app.versionName, onClick = onUpdate)
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
+
             Sheet(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 20.dp)) {
                 SectionLabel("About")
                 Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp)) {
@@ -139,7 +156,8 @@ fun SettingsContent(
                     InfoRow(
                         Icons.Rounded.Lock, Tint.Pink,
                         label = "Privacy",
-                        value = "Your contacts stay on this phone. The app has no internet access and asks for no permissions.",
+                        value = "Your contacts stay on this phone and are never sent anywhere. " +
+                            "The app goes online only to look for a new version of itself on GitHub.",
                     )
                 }
             }
@@ -166,6 +184,7 @@ private fun ActionRow(
     onClick: () -> Unit,
     enabled: Boolean = true,
     busy: Boolean = false,
+    detailColor: Color = Color.Unspecified,
 ) {
     Row(
         Modifier
@@ -179,7 +198,7 @@ private fun ActionRow(
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(detail, style = MaterialTheme.typography.bodySmall)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = detailColor)
         }
         Spacer(Modifier.width(8.dp))
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
@@ -191,6 +210,52 @@ private fun ActionRow(
         }
     }
 }
+
+/** Looking for a new version, and fetching it: the row reads as the next thing a tap will do. */
+@Composable
+private fun UpdateRow(state: UpdateState, current: String, onClick: () -> Unit) {
+    val (title, detail) = when (state) {
+        UpdateState.Checking -> "Checking for updates" to "Looking on GitHub for a newer version…"
+        UpdateState.UpToDate -> "Check for updates" to "You have the latest version, $current."
+        is UpdateState.Available -> {
+            val size = megabytes(state.release)?.let { " ($it)" }.orEmpty()
+            "Update now" to "Version ${state.release.version} is ready$size. You have $current. Your contacts stay as they are."
+        }
+        is UpdateState.Downloading -> {
+            val done = state.progress?.let { "${(it * 100).roundToInt()}%" } ?: "Starting"
+            "Downloading ${state.release.version}" to done + megabytes(state.release)?.let { " of $it" }.orEmpty()
+        }
+        is UpdateState.Downloaded ->
+            "Install ${state.release.version}" to "Tap Update on the screen Android shows. If it closed, tap here."
+        is UpdateState.Failed -> (if (state.release != null) "Update now" else "Check for updates") to state.message
+    }
+    val working = state is UpdateState.Checking || state is UpdateState.Downloading
+    ActionRow(
+        Icons.Rounded.SystemUpdate, Tint.Yellow,
+        title = title,
+        detail = detail,
+        onClick = onClick,
+        enabled = !working,
+        busy = working,
+        detailColor = if (state is UpdateState.Failed) Paper.Error else Color.Unspecified,
+    )
+    if (state is UpdateState.Available && state.release.notes.isNotBlank()) {
+        Column(Modifier.padding(start = 72.dp, end = 18.dp, bottom = 6.dp)) {
+            Text("WHAT'S NEW", style = MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                state.release.notes,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 8,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** "1.6 MB", or null when GitHub did not give the size. */
+private fun megabytes(release: Release): String? =
+    release.apkSize.takeIf { it > 0 }?.let { String.format(Locale.ROOT, "%.1f MB", it / 1_048_576.0) }
 
 /** A label and its value on a ruled line, as on a contact's page. */
 @Composable

@@ -22,8 +22,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-# Read git's output as UTF-8 so notes with "→" or "…" arrive intact.
-[Console]::OutputEncoding = [Text.Encoding]::UTF8
+# Talk to git in UTF-8 without a byte-order mark: notes with "→" or "…" arrive intact, and git credential
+# rejects input that starts with a BOM ("refusing to work with credential missing protocol field").
+$utf8 = New-Object System.Text.UTF8Encoding $false
+[Console]::OutputEncoding = $utf8
+[Console]::InputEncoding = $utf8
+$OutputEncoding = $utf8
 
 $repo = 'umang988/telephone-directory'
 $root = Split-Path -Parent $PSScriptRoot

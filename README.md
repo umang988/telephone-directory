@@ -31,7 +31,8 @@ Your contacts stay on your phone: no account, no internet access, no permissions
 - Name and mobile are required. Every number (7 to 15 digits) and the e-mail are checked before saving.
 - **Add another number** adds Mobile 2, Mobile 3 … rows. Each row can be removed, and removing the main number
   moves the next one up. Empty rows and a number typed twice are dropped on saving.
-- **Photo** comes from the system photo picker, is cut square (512 × 512 px) and kept in the app's own storage.
+- **Photo**: tap the round picture at the top of the form to pick one from the system photo picker. It is cut
+  square (512 × 512 px) and kept in the app's own storage. **Remove photo** sits beside it once one is set.
   A contact without a photo shows the first letter of their name.
 
 ### Import

@@ -1,11 +1,11 @@
 package com.telephonedirectory.app.ui.edit
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -38,7 +38,7 @@ import androidx.compose.material.icons.rounded.LocationCity
 import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.Mood
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -86,7 +86,6 @@ import com.telephonedirectory.app.ui.theme.Tint
 private data class FieldSpec(
     val field: Field,
     val label: String,
-    val hint: String,
     val icon: ImageVector,
     val tint: Tint,
     val required: Boolean = false,
@@ -98,23 +97,23 @@ private data class FieldSpec(
 )
 
 private val FIELDS = listOf(
-    FieldSpec(Field.NAME, "Name", "Samantha", Icons.Rounded.Person, Tint.Pink, required = true),
-    FieldSpec(Field.SURNAME, "Surname", "Smith", Icons.Rounded.Badge, Tint.Pink),
-    FieldSpec(Field.NICKNAME, "Nickname", "Sam", Icons.Rounded.Mood, Tint.Pink, prefix = NICKNAME_PREFIX),
+    FieldSpec(Field.NAME, "Name", Icons.Rounded.Person, Tint.Pink, required = true),
+    FieldSpec(Field.SURNAME, "Surname", Icons.Rounded.Badge, Tint.Pink),
+    FieldSpec(Field.NICKNAME, "Nickname", Icons.Rounded.Mood, Tint.Pink, prefix = NICKNAME_PREFIX),
     FieldSpec(
-        Field.MOBILE, "Mobile", "+91 98765 43210", Icons.Rounded.Call, Tint.Yellow,
+        Field.MOBILE, "Mobile", Icons.Rounded.Call, Tint.Yellow,
         required = true, keyboard = KeyboardType.Phone, caps = KeyboardCapitalization.None,
     ),
-    FieldSpec(Field.ROLE, "Role", "Carpenter", Icons.Rounded.Handyman, Tint.Yellow),
+    FieldSpec(Field.ROLE, "Role", Icons.Rounded.Handyman, Tint.Yellow),
     FieldSpec(
-        Field.EMAIL, "E-mail", "samantha@email.com", Icons.Rounded.Mail, Tint.Yellow,
+        Field.EMAIL, "E-mail", Icons.Rounded.Mail, Tint.Yellow,
         keyboard = KeyboardType.Email, caps = KeyboardCapitalization.None,
     ),
     FieldSpec(
-        Field.ADDRESS, "Address", "Street 45678, Area", Icons.Rounded.Home, Tint.Blue,
+        Field.ADDRESS, "Address", Icons.Rounded.Home, Tint.Blue,
         caps = KeyboardCapitalization.Sentences, singleLine = false,
     ),
-    FieldSpec(Field.CITY, "City", "City", Icons.Rounded.LocationCity, Tint.Blue),
+    FieldSpec(Field.CITY, "City", Icons.Rounded.LocationCity, Tint.Blue),
 )
 
 private fun ContactForm.valueOf(field: Field) = when (field) {
@@ -195,7 +194,7 @@ fun EditContent(
                             if (spec.field == Field.MOBILE) {
                                 form.otherMobiles.forEachIndexed { n, number ->
                                     FormRow(
-                                        spec = spec.copy(label = "Mobile ${n + 2}", hint = "Another number", required = false),
+                                        spec = spec.copy(label = "Mobile ${n + 2}", required = false),
                                         value = number,
                                         error = otherMobileErrors[n],
                                         onValueChange = { onChangeOtherMobile(n, it) },
@@ -238,7 +237,7 @@ fun EditContent(
     }
 }
 
-/** The contact's picture with buttons to add, change or remove it. */
+/** The contact's picture: tapping it picks a new one, and one already there can be removed. */
 @Composable
 private fun PhotoRow(
     photo: String?,
@@ -250,35 +249,35 @@ private fun PhotoRow(
 ) {
     val hasPhoto = photo != null
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier
-                .size(84.dp)
-                .clip(CircleShape)
-                .clickable(enabled = !busy, role = Role.Button, onClickLabel = if (hasPhoto) "Change photo" else "Add photo", onClick = onPick)
-                .semantics { contentDescription = if (hasPhoto) "Contact photo" else "No photo yet" },
-            contentAlignment = Alignment.Center,
-        ) {
-            Portrait(photo, 84.dp) { IconBadge(Icons.Rounded.AddAPhoto, Tint.Yellow, size = 84.dp) }
-            if (busy) {
-                Box(Modifier.matchParentSize().background(Paper.Sheet.copy(alpha = 0.7f)))
-                CircularProgressIndicator(Modifier.size(30.dp), color = Paper.Title, strokeWidth = 3.dp)
+        Box(Modifier.size(84.dp)) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .clip(CircleShape)
+                    .clickable(enabled = !busy, role = Role.Button, onClickLabel = if (hasPhoto) "Change photo" else "Add photo", onClick = onPick)
+                    .semantics { contentDescription = if (hasPhoto) "Contact photo" else "No photo yet" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Portrait(photo, 84.dp) { IconBadge(Icons.Rounded.AddAPhoto, Tint.Yellow, size = 84.dp) }
+                if (busy) {
+                    Box(Modifier.matchParentSize().background(Paper.Sheet.copy(alpha = 0.7f)))
+                    CircularProgressIndicator(Modifier.size(30.dp), color = Paper.Title, strokeWidth = 3.dp)
+                }
+            }
+            if (hasPhoto && !busy) {
+                // Shows that the picture itself is the button. Taps on it fall through to the circle.
+                IconBadge(
+                    Icons.Rounded.PhotoCamera,
+                    Tint.Yellow,
+                    size = 28.dp,
+                    modifier = Modifier.align(Alignment.BottomEnd).border(2.dp, Paper.Page, CircleShape),
+                )
             }
         }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text("PHOTO", style = MaterialTheme.typography.labelSmall)
-            Spacer(Modifier.height(8.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChipButton(
-                    if (hasPhoto) "Change photo" else "Add photo",
-                    onClick = onPick,
-                    icon = Icons.Rounded.PhotoLibrary,
-                    tint = Tint.Yellow,
-                    enabled = !busy,
-                )
-                if (hasPhoto) {
-                    ChipButton("Remove", onClick = onRemove, icon = Icons.Rounded.Close, enabled = !busy)
-                }
+            if (hasPhoto) {
+                ChipButton("Remove photo", onClick = onRemove, icon = Icons.Rounded.Close, enabled = !busy)
             }
             if (problem != null) {
                 Text(
@@ -351,12 +350,7 @@ private fun FormRow(
                             )
                             Spacer(Modifier.width(6.dp))
                         }
-                        Box(Modifier.weight(1f)) {
-                            if (value.isEmpty()) {
-                                Text(spec.hint, style = MaterialTheme.typography.bodyLarge, color = Paper.Hint)
-                            }
-                            field()
-                        }
+                        Box(Modifier.weight(1f)) { field() }
                     }
                 },
             )
